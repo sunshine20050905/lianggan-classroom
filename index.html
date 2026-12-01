@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>课堂交互资源包 · 门户入口</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; }
+  body {
+    font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+    color: #1f2d3d; background: #f5f7fa; line-height: 1.6;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: clamp(18px, 3vw, 36px); }
+  header.hero {
+    background: linear-gradient(120deg, #2f4d6e 0%, #35698c 55%, #2f8f83 100%);
+    border-radius: 22px; color: #fff; padding: clamp(22px, 3.4vw, 38px);
+    box-shadow: 0 18px 40px -24px rgba(47, 77, 110, .55);
+  }
+  .hero .eyebrow { font-size: 13px; letter-spacing: 4px; opacity: .82; margin-bottom: 10px; }
+  .hero h1 { margin: 0 0 10px; font-size: clamp(24px, 3vw, 34px); letter-spacing: 1.5px; }
+  .hero p { margin: 0; max-width: 760px; opacity: .92; font-size: clamp(13px, 1.4vw, 15px); }
+  .flow { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin: 22px 0 8px; }
+  .flow .step { background: #fff; border: 1px solid #e3e9f0; border-radius: 14px; padding: 12px 14px; text-align: center; }
+  .flow .step b { display: block; font-size: 15px; color: #2f4d6e; }
+  .flow .step span { font-size: 12px; color: #6b7b8c; }
+  .flow .step .no { display: inline-flex; width: 24px; height: 24px; border-radius: 50%; background: #eef3f8; color: #35698c; font-weight: 800; align-items: center; justify-content: center; margin-bottom: 6px; font-size: 13px; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin: 22px 0; }
+  .card { background: #fff; border: 1px solid #e3e9f0; border-radius: 18px; padding: 20px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 10px 26px -22px rgba(31, 45, 61, .4); }
+  .card .meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .stage { font-size: 12px; font-weight: 700; letter-spacing: 1px; color: #35698c; background: #eef3f8; border-radius: 999px; padding: 3px 11px; }
+  .tag { font-size: 12px; font-weight: 700; border-radius: 999px; padding: 3px 11px; }
+  .tag.ok { color: #2f8f5b; background: #ecf7f1; }
+  .tag.svc { color: #b06a1f; background: #fdf3e7; }
+  .card h3 { margin: 0; font-size: 18px; letter-spacing: .5px; }
+  .card p { margin: 0; font-size: 13.5px; color: #55677a; flex: 1; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; text-decoration: none; border-radius: 12px; padding: 10px 14px; font-size: 14px; font-weight: 700; }
+  .btn.primary { background: #35698c; color: #fff; }
+  .panel { background: #fff; border: 1px solid #e3e9f0; border-radius: 18px; padding: clamp(18px, 2.4vw, 26px); margin: 18px 0; }
+  .panel h2 { margin: 0 0 14px; font-size: 17px; letter-spacing: 1px; color: #2f4d6e; }
+  ul.notes { margin: 0; padding-left: 18px; }
+  ul.notes li { margin: 8px 0; font-size: 13.5px; color: #4a5b6d; }
+  footer { margin: 26px 0 8px; color: #7d8c9d; font-size: 12px; text-align: center; }
+  @media (max-width: 960px) { .grid { grid-template-columns: repeat(2, 1fr); } .flow { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 620px) { .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <div class="eyebrow">教学比赛 · 智能体与课件融合交付包</div>
+    <h1>课堂交互资源包 · 门户入口</h1>
+    <p>本包按「课前诊断 → 学情看板 → 课中探究 → 实物感知 → 智能体闭环」的教学流程串联全部交互页面。四个静态页面浏览器打开即用、断网可开；量感测算师平台需先启动本地后端服务（步骤见交付指南）。</p>
+  </header>
+
+  <section class="flow" aria-label="教学流程">
+    <div class="step"><span class="no">1</span><b>课前诊断</b><span>坊巷寻数</span></div>
+    <div class="step"><span class="no">2</span><b>学情看板</b><span>错因与分层</span></div>
+    <div class="step"><span class="no">3</span><b>方格探究</b><span>周长面积关系</span></div>
+    <div class="step"><span class="no">4</span><b>实物感知</b><span>日常物件量感</span></div>
+    <div class="step"><span class="no">5</span><b>智能体闭环</b><span>答疑测评批改</span></div>
+  </section>
+
+  <section class="grid">
+    <article class="card">
+      <div class="meta"><span class="stage">课前 · 诊断</span><span class="tag ok">在线可开</span></div>
+      <h3>坊巷寻数 · 课前诊断智能体</h3>
+      <p>课前诊断设计：教材定位与前测题单；按题统计或逐生采集作答；自动归纳错因、给出分层建议；可生成诊断报告打印归档，用于教研记录。</p>
+      <a class="btn primary" href="01-坊巷寻数-课前诊断智能体/index.html">进入页面 ↗</a>
+    </article>
+
+    <article class="card">
+      <div class="meta"><span class="stage">课前 · 看板</span><span class="tag ok">在线可开</span></div>
+      <h3>课前学情分析看板</h3>
+      <p>输入或导入外部成绩后，汇总每题得分率、学生 × 题掌握热力图、知识点掌握雷达、学生分层占比、高频错题榜与待补薄弱点，课前快速确定课中侧重。</p>
+      <a class="btn primary" href="02-课前学情分析看板.html">进入页面 ↗</a>
+    </article>
+
+    <article class="card">
+      <div class="meta"><span class="stage">课中 · 探究</span><span class="tag ok">在线可开</span></div>
+      <h3>方格探究室</h3>
+      <p>在方格纸上拖动、拼摆图形，实时观察长、宽变化与周长、面积的联动关系；配合读数与操作按钮，适合学生上台演示、集体订正。</p>
+      <a class="btn primary" href="03-方格探究室.html">进入页面 ↗</a>
+    </article>
+
+    <article class="card">
+      <div class="meta"><span class="stage">课中 · 感知</span><span class="tag ok">在线可开</span></div>
+      <h3>实物周长面积感知台</h3>
+      <p>选取课本、桌面、手帕等日常物件，点选边线或两点测量，同步给出测量读数与教学提示，帮助学生把抽象的周长、面积落到真实物件的量感上。</p>
+      <a class="btn primary" href="04-实物周长面积感知台.html">进入页面 ↗</a>
+    </article>
+
+    <article class="card">
+      <div class="meta"><span class="stage">课后 · 闭环</span><span class="tag svc">需后端运行环境</span></div>
+      <h3>量感测算师智能体 v5</h3>
+      <p>覆盖智能备课、苏格拉底答疑、学后测分层变式、智能批改复核、班级学情与掌握度回流的完整闭环。该模块带本地后端与数据库，需在教师机启动本地服务，或部署到云服务器后访问；源码、依赖清单与启动步骤随离线交付包一并提交。</p>
+      <span class="btn ghost">详见随包《交付与希沃挂载指南》</span>
+    </article>
+  </section>
+
+  <section class="panel">
+    <h2>说明</h2>
+    <ul class="notes">
+      <li>本页四个交互页面为纯前端页面，浏览器打开即用，不记录学生个人信息。</li>
+      <li>量感测算师智能体 v5 为后端应用，不能通过静态网页链接运行；现场演示在教师机启动本地服务后访问 <code>http://127.0.0.1:8000</code>，远程访问需按指南部署到云服务器。</li>
+    </ul>
+  </section>
+
+  <footer>本门户为静态页面集合；各页面数据均在本机浏览器内处理。</footer>
+</div>
+</body>
+</html>

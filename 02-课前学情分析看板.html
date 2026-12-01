@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>课前学情分析看板</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    font-family: "PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+    color: #2b3440; overflow: hidden;
+    background: #f6f7f9;
+  }
+  .app { height: 100%; display: flex; flex-direction: column; padding: clamp(6px,1.2vh,12px) clamp(10px,1.5vw,20px); gap: 8px; }
+
+  header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  h1 { margin: 0; font-size: clamp(15px,1.6vw,22px); letter-spacing: 1.5px; font-weight: 800; color: #2b3440; }
+  h1::before { content: ""; display: inline-block; width: 9px; height: 16px; border-radius: 3px; background: #35698c; margin-right: 8px; vertical-align: -2px; }
+  header .tools { margin-left: auto; display: flex; gap: 7px; flex-wrap: wrap; }
+  button {
+    font-family: inherit; font-size: clamp(10px,.86vw,12.5px); font-weight: 700; letter-spacing: .4px;
+    padding: 6px 11px; border-radius: 9px; cursor: pointer; color: #35607f;
+    background: #fff; border: 1.2px solid #d9e1e9; transition: all .15s ease;
+  }
+  button:hover { border-color: #35698c; color: #35698c; }
+  button:active { transform: translateY(1px); }
+  button.primary { background: #35698c; color: #fff; border-color: transparent; }
+  button.primary:hover { color: #fff; filter: brightness(1.08); }
+
+  .main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(220px, 19%) 1fr; gap: 10px; }
+  .main.full { grid-template-columns: 1fr; }
+  .main.full .side { display: none; }
+
+  .side { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+  .card {
+    background: #fff; border: 1px solid #e7ebf0; border-radius: 12px;
+    padding: clamp(6px,.9vh,9px) clamp(8px,.9vw,12px);
+    box-shadow: 0 10px 22px -20px rgba(43,62,80,.35);
+    display: flex; flex-direction: column; min-height: 0; min-width: 0;
+  }
+  .card h3 { margin: 0 0 4px; font-size: clamp(10px,.86vw,12.5px); color: #3d4a57; letter-spacing: .5px; font-weight: 800; }
+  textarea {
+    flex: 1; width: 100%; min-height: 0; resize: none;
+    font-family: "SFMono-Regular", Consolas, "Courier New", monospace;
+    font-size: 11.5px; line-height: 1.6; color: #2b3440;
+    border: 1.2px solid #d9e1e9; border-radius: 9px; padding: 7px; background: #fafbfc;
+  }
+  .side .note { font-size: 10.5px; color: #6b7785; line-height: 1.5; }
+
+  .right { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+
+  .stats { display: grid; grid-template-columns: repeat(4,1fr); gap: 9px; }
+  .stat {
+    background: #fff; border: 1px solid #e7ebf0; border-radius: 12px;
+    padding: clamp(5px,.9vh,8px) clamp(9px,.9vw,13px); min-width: 0;
+    box-shadow: 0 10px 22px -20px rgba(43,62,80,.35);
+  }
+  .stat label { display: block; font-size: clamp(9px,.78vw,11.5px); color: #6b7785; letter-spacing: .5px; }
+  .stat .val { font-size: clamp(17px,1.9vw,27px); font-weight: 800; color: #35698c; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .stat .unit { font-size: .44em; color: #9aa7b3; margin-left: 3px; font-weight: 700; }
+
+  .charts { flex: 1; min-height: 0; display: grid; grid-template-columns: 1.12fr 1fr; grid-template-rows: repeat(3, minmax(0,1fr)); gap: 9px; }
+  .cvwrap { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+  .cvwrap canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .weaklist { flex: 1; min-height: 0; overflow-y: auto; font-size: 11.5px; line-height: 1.6; color: #3d4a57; }
+  .weaklist .wl-head { font-weight: 800; margin: 2px 0 3px; }
+  .weaklist .wl-head.c { color: #35698c; }
+  .weaklist .wl-head.b { color: #8db7cf; }
+  .weaklist .wl-item { margin-left: 4px; }
+  .legend { display: flex; gap: 10px; font-size: 10.5px; color: #6b7785; flex-wrap: wrap; margin-top: 3px; }
+  .legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; vertical-align: 1px; }
+
+  .advice { background: #fff; border: 1px solid #e7ebf0; border-radius: 12px; padding: 8px 12px; box-shadow: 0 10px 22px -20px rgba(43,62,80,.35); }
+  .advice h4 { margin: 0 0 3px; font-size: clamp(10px,.88vw,12.5px); color: #35698c; letter-spacing: .6px; }
+  .advice p { margin: 0; font-size: clamp(11px,.98vw,13.5px); line-height: 1.65; color: #3d4a57; }
+  .advice p b { color: #2b3440; }
+
+  .modal { position: fixed; inset: 0; background: rgba(43,52,64,.3); display: none; align-items: center; justify-content: center; z-index: 40; }
+  .modal.on { display: flex; }
+  .modal .box { background: #fff; border: 1px solid #e7ebf0; border-radius: 16px; padding: 22px; width: min(560px, 92vw); }
+  .modal .box h3 { margin: 0 0 6px; font-size: 16px; color: #2b3440; }
+  .modal .box p { margin: 0 0 10px; font-size: 12.5px; color: #6b7785; line-height: 1.7; }
+  .modal .box textarea { height: 130px; }
+  .modal .row { display: flex; gap: 10px; margin-top: 14px; justify-content: flex-end; }
+  .filechip { font-size: 12px; color: #35698c; margin-top: 8px; }
+
+  #tip {
+    position: fixed; z-index: 60; display: none; max-width: 240px;
+    background: #2b3440; color: #fff; border-radius: 8px; padding: 7px 10px;
+    font-size: 11.5px; line-height: 1.6; pointer-events: none; box-shadow: 0 10px 24px -12px rgba(0,0,0,.5);
+  }
+  #tip b { color: #8db7cf; }
+
+  @media (max-aspect-ratio: 1/1) {
+    .main { grid-template-columns: 1fr; }
+    .charts { grid-template-columns: 1fr; grid-template-rows: repeat(6, minmax(150px,1fr)); }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>课前学情分析看板</h1>
+    <div class="tools">
+      <button class="soft" id="btnToggle">收起数据区</button>
+      <button class="soft" id="btnSample">载入样例</button>
+      <button class="soft" id="btnImportText">粘贴 CSV</button>
+      <button class="soft" id="btnImportFile">上传 CSV</button>
+      <input type="file" id="fileInput" accept=".csv,text/csv,text/plain" style="display:none">
+      <button class="soft" id="btnExport">导出 CSV</button>
+      <button class="primary" id="btnSave">保存图片</button>
+    </div>
+  </header>
+
+  <div class="main" id="main">
+    <div class="side">
+      <div class="card" style="flex:0 0 auto;">
+        <h3>题目与知识点</h3>
+        <textarea id="cfg" spellcheck="false" style="flex:0 0 auto; height:80px;"></textarea>
+      </div>
+      <div class="card" style="flex:1;">
+        <h3>学生得分</h3>
+        <textarea id="ta" spellcheck="false"></textarea>
+      </div>
+      <div class="note">得分填 0/1，多分值按实分；支持 CSV 粘贴或上传。</div>
+    </div>
+
+    <div class="right">
+      <div class="stats">
+        <div class="stat"><label>参测人数</label><div class="val" id="sN">0<span class="unit">人</span></div></div>
+        <div class="stat"><label>平均得分率</label><div class="val" id="sAvg">0<span class="unit">%</span></div></div>
+        <div class="stat"><label>达标率 ≥85%</label><div class="val" id="sPass">0<span class="unit">%</span></div></div>
+        <div class="stat"><label>待补 &lt;60%</label><div class="val" id="sLow">0<span class="unit">人</span></div></div>
+      </div>
+
+      <div class="charts">
+        <div class="card">
+          <h3>每题得分率</h3>
+          <div class="cvwrap"><canvas id="c1"></canvas></div>
+        </div>
+        <div class="card">
+          <h3>学生 × 题 掌握热力图</h3>
+          <div class="cvwrap"><canvas id="c2"></canvas></div>
+          <div class="legend">
+            <span><i style="background:#35698c"></i>掌握 ≥85%</span>
+            <span><i style="background:#8db7cf"></i>基本 60~85%</span>
+            <span><i style="background:#cfdde8"></i>薄弱 30~60%</span>
+            <span><i style="background:#ecf2f6"></i>未掌握 &lt;30%</span>
+          </div>
+        </div>
+        <div class="card">
+          <h3>知识点掌握雷达</h3>
+          <div class="cvwrap"><canvas id="c3"></canvas></div>
+        </div>
+        <div class="card">
+          <h3>学生分层占比</h3>
+          <div class="cvwrap"><canvas id="c4"></canvas></div>
+        </div>
+        <div class="card">
+          <h3>高频错题榜（错误率）</h3>
+          <div class="cvwrap"><canvas id="c5"></canvas></div>
+        </div>
+        <div class="card">
+          <h3>待补学生与薄弱点</h3>
+          <div class="weaklist" id="c6"></div>
+        </div>
+      </div>
+
+      <div class="advice">
+        <h4>教学起点建议</h4>
+        <p id="advice">等待数据…</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="importModal">
+  <div class="box">
+    <h3>导入外部成绩</h3>
+    <p>粘贴导出的成绩表，列顺序：姓名,题1,题2…；也可上传 CSV 文件。</p>
+    <textarea id="importText" spellcheck="false" placeholder="姓名,题1,题2,题3&#10;小A,1,2,1"></textarea>
+    <div class="filechip" id="fileChip"></div>
+    <div class="row">
+      <button class="soft" id="impCancel">取消</button>
+      <button class="primary" id="impOk">导入</button>
+    </div>
+  </div>
+</div>
+
+<div id="tip"></div>
+
+<script>
+(function () {
+  // ================= 样例 =================
+  var CFG_SAMPLE = [
+    '题1,认识面积（面积含义）,1',
+    '题2,面积单位（平方厘米）,2',
+    '题3,长方形面积公式,2',
+    '题4,面积与周长区分,1',
+    '题5,估测面积,1',
+    '题6,用方格数面积,2'
+  ].join('\n');
+
+  var TABLE_SAMPLE = [
+    '姓名,题1,题2,题3,题4,题5,题6',
+    '小A,1,2,2,1,1,2','小B,1,2,2,1,1,2','小C,1,1,2,0,1,2','小D,1,0,2,1,0,2',
+    '小E,1,2,1,1,1,1','小F,0,1,2,0,1,2','小G,1,2,2,1,1,2','小H,1,1,1,0,0,1',
+    '小I,1,2,2,1,1,2','小J,1,0,2,0,1,1','小K,1,2,2,1,1,2','小L,0,1,1,0,1,1',
+    '小M,1,1,2,1,0,2','小N,1,2,2,1,1,2','小O,1,0,1,0,0,1','小P,1,2,2,1,1,2',
+    '小Q,1,1,1,1,1,1','小R,1,2,1,0,1,2','小S,1,1,2,1,1,2','小T,1,0,2,0,0,1',
+    '小U,1,2,2,1,1,1','小V,1,1,2,1,0,2','小W,0,1,1,0,1,1','小X,1,2,2,1,1,2',
+    '小Y,1,1,2,0,1,1','小Z,1,2,1,1,1,2','小AA,1,0,1,0,0,1','小BB,1,2,2,1,1,2',
+    '小CC,1,1,2,1,1,2','小DD,1,2,1,1,0,2','小EE,1,1,2,0,1,1'
+  ].join('\n');
+
+  var cfgTa = document.getElementById('cfg');
+  var ta = document.getElementById('ta');
+  cfgTa.value = CFG_SAMPLE;
+  ta.value = TABLE_SAMPLE;
+
+  // ================= 数据模型 =================
+  var qs = [], stu = [];
+  var agg = { qRate: [], kp: [], tiers: { A: [], B: [], C: [] }, avg: 0, pass: 0, low: 0 };
+
+  function num(s) {
+    var t = String(s == null ? '' : s).replace(/[^\d.\-]/g, '');
+    return t === '' ? NaN : parseFloat(t);
+  }
+
+  function parseCfg(text) {
+    var map = {}, order = [];
+    String(text).split(/\r?\n/).forEach(function (line) {
+      line = line.trim(); if (!line) return;
+      var p = line.split(/[,，=]/).map(function (v) { return v.trim(); });
+      var code = p[0]; if (!code) return;
+      var name = p[1] || code;
+      var full = num(p[2]); if (!(full > 0)) full = 1;
+      if (!map[code]) order.push(code);
+      map[code] = { code: code, name: name, full: full };
+    });
+    return { map: map, order: order };
+  }
+
+  function parseTable(text) {
+    var lines = String(text).split(/\r?\n/).filter(function (l) { return l.trim() !== ''; });
+    if (!lines.length) return { head: [], rows: [] };
+    var head = lines[0].split(/[,\t]/).map(function (v) { return v.trim(); });
+    var rows = [];
+    lines.slice(1).forEach(function (line) {
+      var p = line.split(/[,\t]/).map(function (v) { return v.trim(); });
+      if (!p[0]) return;
+      rows.push({ name: p[0], cells: p.slice(1) });
+    });
+    return { head: head, rows: rows };
+  }
+
+  function build() {
+    var c = parseCfg(cfgTa.value);
+    var t = parseTable(ta.value);
+    var head = t.head.slice(1);
+    qs = head.map(function (code, i) {
+      var info = c.map[code] || { code: code, name: code, full: 1 };
+      return { code: code, name: info.name, full: info.full, idx: i };
+    });
+    if (!qs.length) {
+      qs = c.order.map(function (code, i) {
+        return { code: code, name: c.map[code].name, full: c.map[code].full, idx: i };
+      });
+    }
+    stu = t.rows.map(function (r) {
+      var scores = qs.map(function (q, i) {
+        var v = num(r.cells[i]);
+        return isFinite(v) ? Math.max(0, Math.min(v, q.full)) : NaN;
+      });
+      var got = 0, full = 0;
+      scores.forEach(function (v, i) { if (isFinite(v)) { got += v; full += qs[i].full; } });
+      return { name: r.name, scores: scores, got: got, full: full, rate: full ? got / full : 0 };
+    }).filter(function (s) { return s.full > 0; });
+  }
+
+  function compute() {
+    agg.qRate = qs.map(function (q, i) {
+      var got = 0, full = 0, n = 0;
+      stu.forEach(function (s) {
+        var v = s.scores[i]; if (!isFinite(v)) return;
+        got += v; full += q.full; n++;
+      });
+      return { rate: full ? got / full : 0, n: n };
+    });
+    var map = {}, order = [];
+    qs.forEach(function (q, i) {
+      var key = q.name;
+      if (!map[key]) { map[key] = { name: key, got: 0, full: 0, qs: [] }; order.push(key); }
+      stu.forEach(function (s) {
+        var v = s.scores[i]; if (!isFinite(v)) return;
+        map[key].got += v; map[key].full += q.full;
+      });
+      map[key].qs.push(q.code);
+    });
+    agg.kp = order.map(function (k) {
+      var it = map[k];
+      it.rate = it.full ? it.got / it.full : 0;
+      return it;
+    });
+    agg.tiers = { A: [], B: [], C: [] };
+    stu.forEach(function (s) {
+      if (s.rate >= 0.85) agg.tiers.A.push(s);
+      else if (s.rate >= 0.6) agg.tiers.B.push(s);
+      else agg.tiers.C.push(s);
+    });
+    var n = stu.length;
+    agg.avg = n ? stu.reduce(function (a, x) { return a + x.rate; }, 0) / n * 100 : 0;
+    agg.pass = n ? agg.tiers.A.length / n * 100 : 0;
+    agg.low = agg.tiers.C.length;
+  }
+
+  // ================= 画布工具 =================
+  function prep(cv, fw, fh, fdpr) {
+    var dpr = fdpr || Math.min(window.devicePixelRatio || 1, 2);
+    var rect = cv.getBoundingClientRect();
+    var w = fw || rect.width, h = fh || rect.height;
+    if (w < 10 || h < 10) return null;
+    cv.width = Math.round(w * dpr);
+    cv.height = Math.round(h * dpr);
+    var ctx = cv.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    return { ctx: ctx, w: w, h: h };
+  }
+
+  // 学术单色渐变：掌握越深颜色越重，越浅越淡
+  function seqColor(rate) {
+    if (!isFinite(rate)) return '#eef2f5';
+    if (rate >= 0.85) return '#35698c';
+    if (rate >= 0.6) return '#8db7cf';
+    if (rate >= 0.3) return '#cfdde8';
+    return '#ecf2f6';
+  }
+  var TIER_COLOR = { A: '#35698c', B: '#8db7cf', C: '#d6e1e8' };
+
+  var HITS = { c1: [], c2: [], c3: [], c4: [], c5: [] };
+
+  // ① 每题得分率（进度条，深浅表示掌握程度）
+  function drawQs(cv, fw, fh, fdpr) {
+    HITS.c1 = [];
+    var p = prep(cv, fw, fh, fdpr); if (!p) return;
+    var ctx = p.ctx, w = p.w, h = p.h;
+    if (!qs.length) return;
+    var left = 88, right = 52, top = 8;
+    var rowH = Math.min(40, (h - top * 2) / qs.length);
+    var barMax = Math.max(20, w - left - right);
+    qs.forEach(function (q, i) {
+      var r = agg.qRate[i].rate;
+      var y = top + i * rowH;
+      var bh = Math.min(18, rowH * 0.62);
+      ctx.fillStyle = '#3d4a57';
+      ctx.font = '700 11px "PingFang SC","Microsoft YaHei",sans-serif';
+      ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+      ctx.fillText(q.code, left - 8, y + bh / 2 + 4);
+      ctx.fillStyle = '#eef2f5';
+      ctx.beginPath();
+      ctx.roundRect ? ctx.roundRect(left, y + 4, barMax, bh, 9) : ctx.rect(left, y + 4, barMax, bh);
+      ctx.fill();
+      ctx.fillStyle = seqColor(r);
+      var bw = Math.max(3, r * barMax);
+      ctx.beginPath();
+      ctx.roundRect ? ctx.roundRect(left, y + 4, bw, bh, 9) : ctx.rect(left, y + 4, bw, bh);
+      ctx.fill();
+      ctx.fillStyle = '#2b3440';
+      ctx.font = '800 12px "PingFang SC",sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(Math.round(r * 100) + '%', left + barMax + 6, y + bh / 2 + 4);
+      HITS.c1.push({ x: left, y: y, w: barMax, h: rowH, tip: '<b>' + q.code + ' · ' + q.name + '</b><br>得分率 ' + Math.round(r * 100) + '%　作答 ' + agg.qRate[i].n + ' 人' });
+    });
+  }
+
+  // ② 热力图
+  function drawHeat(cv, fw, fh, fdpr) {
+    HITS.c2 = [];
+    var p = prep(cv, fw, fh, fdpr); if (!p) return;
+    var ctx = p.ctx, w = p.w, h = p.h;
+    if (!stu.length) return;
+    var left = 60, right = 8, top = 20;
+    var cw = Math.max(8, (w - left - right) / qs.length);
+    var chh = Math.max(6, (h - top - 6) / stu.length);
+    var rowH = Math.min(chh, 18);
+    ctx.fillStyle = '#6b7785';
+    ctx.font = '700 9.5px "PingFang SC",sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    qs.forEach(function (q, i) { ctx.fillText(q.code, left + cw * i + cw / 2, top - 10); });
+    stu.forEach(function (s, ri) {
+      var y = top + ri * rowH;
+      ctx.fillStyle = '#6b7785';
+      ctx.font = '600 9.5px "PingFang SC",sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText(s.name.slice(0, 4), left - 6, y + rowH / 2);
+      qs.forEach(function (q, ci) {
+        var v = s.scores[ci], x = left + ci * cw;
+        var rate = isFinite(v) ? v / q.full : NaN;
+        ctx.fillStyle = seqColor(rate);
+        ctx.fillRect(x + 1, y + 1, cw - 2, rowH - 2);
+        HITS.c2.push({ x: x, y: y, w: cw, h: rowH, tip: '<b>' + s.name + '</b> · ' + q.code + '<br>' +
+          (isFinite(v) ? '得分 ' + v + '/' + q.full + '（' + Math.round(rate * 100) + '%）' : '未作答') });
+      });
+    });
+  }
+
+  // ③ 知识点掌握雷达
+  function drawRadar(cv, fw, fh, fdpr) {
+    HITS.c3 = [];
+    var p = prep(cv, fw, fh, fdpr); if (!p) return;
+    var ctx = p.ctx, w = p.w, h = p.h;
+    var list = agg.kp;
+    if (!list.length) return;
+    var n = list.length;
+    var cx = w / 2, cy = h / 2 + 2;
+    var R = Math.min(w, h) * 0.38;
+    var start = -Math.PI / 2;
+    function pt(i, ratio) {
+      var ang = start + i * 2 * Math.PI / n;
+      return { x: cx + Math.cos(ang) * R * ratio, y: cy + Math.sin(ang) * R * ratio, ang: ang };
+    }
+    [0.25, 0.5, 0.75, 1].forEach(function (ring) {
+      ctx.beginPath();
+      for (var i = 0; i < n; i++) { var pt0 = pt(i, ring); i ? ctx.lineTo(pt0.x, pt0.y) : ctx.moveTo(pt0.x, pt0.y); }
+      ctx.closePath();
+      ctx.strokeStyle = '#e7ebf0'; ctx.lineWidth = 1; ctx.stroke();
+    });
+    list.forEach(function (kp, i) {
+      var pt0 = pt(i, 1);
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(pt0.x, pt0.y);
+      ctx.strokeStyle = '#e7ebf0'; ctx.stroke();
+    });
+    ctx.beginPath();
+    list.forEach(function (kp, i) { var pt0 = pt(i, kp.rate); i ? ctx.lineTo(pt0.x, pt0.y) : ctx.moveTo(pt0.x, pt0.y); });
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(53,105,140,.14)';
+    ctx.fill();
+    ctx.strokeStyle = '#35698c'; ctx.lineWidth = 2; ctx.stroke();
+    list.forEach(function (kp, i) {
+      var pt0 = pt(i, kp.rate);
+      ctx.beginPath(); ctx.arc(pt0.x, pt0.y, 4, 0, Math.PI * 2);
+      ctx.fillStyle = seqColor(kp.rate); ctx.fill();
+      var lp = pt(i, 1.26);
+      ctx.fillStyle = '#3d4a57';
+      ctx.font = '600 10px "PingFang SC",sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      var nm = kp.name.length > 6 ? kp.name.slice(0, 6) + '…' : kp.name;
+      ctx.fillText(nm, lp.x, lp.y);
+      HITS.c3.push({ ang: pt0.ang, tip: '<b>' + kp.name + '</b><br>掌握率 ' + Math.round(kp.rate * 100) + '%　涉及 ' + kp.qs.length + ' 题' });
+    });
+  }
+
+  // ④ 分层环形图（带悬浮）
+  function drawTier(cv, fw, fh, fdpr) {
+    HITS.c4 = [];
+    var p = prep(cv, fw, fh, fdpr); if (!p) return;
+    var ctx = p.ctx, w = p.w, h = p.h;
+    var t = agg.tiers, total = Math.max(1, stu.length);
+    var data = [
+      { key: 'A', n: t.A.length, c: TIER_COLOR.A, label: '熟练 ≥85%' },
+      { key: 'B', n: t.B.length, c: TIER_COLOR.B, label: '基本 60~85%' },
+      { key: 'C', n: t.C.length, c: TIER_COLOR.C, label: '待补 <60%' }
+    ];
+    var cx = w * 0.33, cy = h * 0.5, R = Math.min(w, h) * 0.36, r = R * 0.58;
+    var start = -Math.PI / 2;
+    data.forEach(function (sg) {
+      var ang = sg.n / total * Math.PI * 2;
+      sg.start = start; sg.end = start + ang;
+      if (sg.n > 0) {
+        ctx.beginPath(); ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, R, start, start + ang); ctx.closePath();
+        ctx.fillStyle = sg.c; ctx.fill();
+      }
+      HITS.c4.push({
+        cx: cx, cy: cy, R: R, r: r, start: sg.start, end: sg.end,
+        tip: '<b>' + sg.label + '</b><br>' + sg.n + ' 人（' + Math.round(sg.n / total * 100) + '%）'
+      });
+      start += ang;
+    });
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fillStyle = '#fff'; ctx.fill();
+    ctx.fillStyle = '#2b3440';
+    ctx.font = '800 ' + Math.round(R * 0.5) + 'px "PingFang SC",sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(stu.length, cx, cy);
+    ctx.font = '600 11px "PingFang SC",sans-serif';
+    ctx.fillStyle = '#6b7785';
+    ctx.fillText('参测', cx, cy + R * 0.55);
+    var ly = h * 0.2;
+    data.forEach(function (sg, i) {
+      ctx.fillStyle = sg.c;
+      ctx.fillRect(w * 0.62, ly + i * 22, 10, 10);
+      ctx.fillStyle = '#3d4a57';
+      ctx.font = '600 11.5px "PingFang SC",sans-serif';
+      ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      ctx.fillText(sg.label + '：' + sg.n + ' 人', w * 0.62 + 16, ly + i * 22 + 5);
+    });
+  }
+
+  // ⑤ 高频错题榜（棒棒糖，颜色深浅按正确率）
+  function drawWrong(cv, fw, fh, fdpr) {
+    HITS.c5 = [];
+    var p = prep(cv, fw, fh, fdpr); if (!p) return;
+    var ctx = p.ctx, w = p.w, h = p.h;
+    if (!qs.length) return;
+    var arr = qs.map(function (q, i) { return { q: q, wrong: 1 - agg.qRate[i].rate, right: agg.qRate[i].rate }; });
+    arr.sort(function (a, b) { return b.wrong - a.wrong; });
+    var left = 88, right = 64, top = 8;
+    var rowH = Math.min(38, (h - top * 2) / arr.length);
+    var barMax = Math.max(20, w - left - right);
+    arr.forEach(function (it, i) {
+      var y = top + i * rowH + rowH / 2;
+      ctx.fillStyle = '#3d4a57';
+      ctx.font = '700 11px "PingFang SC",sans-serif';
+      ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+      ctx.fillText(it.q.code, left - 8, y);
+      var xEnd = left + it.wrong * barMax;
+      ctx.beginPath(); ctx.moveTo(left, y); ctx.lineTo(xEnd, y);
+      ctx.strokeStyle = '#d9e1e9'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.beginPath(); ctx.arc(xEnd, y, 7, 0, Math.PI * 2);
+      ctx.fillStyle = seqColor(it.right); ctx.fill();
+      ctx.beginPath(); ctx.arc(xEnd, y, 3, 0, Math.PI * 2);
+      ctx.fillStyle = '#fff'; ctx.fill();
+      ctx.fillStyle = '#2b3440';
+      ctx.font = '800 12px "PingFang SC",sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText('错 ' + Math.round(it.wrong * 100) + '%', xEnd + 12, y);
+      HITS.c5.push({ x: left, y: y - rowH / 2, w: barMax, h: rowH, tip: '<b>' + it.q.code + ' · ' + it.q.name + '</b><br>错误率 ' + Math.round(it.wrong * 100) + '%　正确率 ' + Math.round(it.right * 100) + '%' });
+    });
+  }
+
+  // ⑥ 待补学生与薄弱点（HTML 清单）
+  function renderWeak() {
+    var box = $('c6');
+    if (!stu.length) { box.innerHTML = '<div class="wl-item">暂无数据</div>'; return; }
+    function weakKp(s) {
+      var arr = [];
+      s.scores.forEach(function (v, i) { if (isFinite(v) && v / qs[i].full < 0.6) arr.push(qs[i].name); });
+      return arr.slice(0, 3).join('、') || '—';
+    }
+    var c = agg.tiers.C.map(function (s) { return '<div class="wl-item">· ' + s.name + '（缺：' + weakKp(s) + '）</div>'; }).join('');
+    var b = agg.tiers.B.map(function (s) { return s.name; }).join('、') || '—';
+    box.innerHTML =
+      '<div class="wl-head c">待补 ' + agg.tiers.C.length + ' 人：</div>' + (c || '<div class="wl-item">—</div>') +
+      '<div class="wl-head b" style="margin-top:6px">基本 ' + agg.tiers.B.length + ' 人：</div><div class="wl-item">' + b + '</div>';
+  }
+
+  // ================= 教学建议（关联知识点） =================
+  function adviceText() {
+    if (!stu.length) return '等待数据…';
+    var list = agg.kp.slice().sort(function (a, b) { return a.rate - b.rate; });
+    var weak = list.filter(function (k) { return k.rate < 0.6; });
+    var mid = list.filter(function (k) { return k.rate >= 0.6 && k.rate < 0.85; });
+    var t = agg.tiers, parts = [];
+
+    if (weak.length) {
+      parts.push('重点补弱：<b>' + weak.map(function (k) {
+        return k.name + '（' + Math.round(k.rate * 100) + '%）';
+      }).join('、') + '</b>。建议新授前借助实物、方格补齐概念表象，课中优先反馈该部分，并配套变式练习巩固。');
+    } else {
+      var lowQ = qs.map(function (q, i) { return { q: q, r: agg.qRate[i].rate }; }).sort(function (a, b) { return a.r - b.r; })[0];
+      parts.push('无明显薄弱知识点，最低题为 <b>' + lowQ.q.code + '（' + Math.round(lowQ.r * 100) + '%）</b>，可按常规进度推进。');
+    }
+    if (mid.length) {
+      parts.push('需跟进：' + mid.map(function (k) { return k.name; }).join('、') + '，课中穿插少量练习确认掌握即可。');
+    }
+    var names = t.C.slice(0, 6).map(function (s) { return s.name; }).join('、');
+    parts.push('分层安排：待补 <b>' + t.C.length + ' 人</b>' + (names ? '（' + names + (t.C.length > 6 ? ' 等' : '') + '）' : '') +
+      '，建议课前结对帮扶；熟练 <b>' + t.A.length + ' 人</b>可承担小组帮扶角色。');
+    if (!weak.length && !mid.length) parts.push('整体已达标，可压缩复习时间，直接进入探究环节。');
+    return parts.join('<br>');
+  }
+
+  // ================= 刷新 =================
+  function refresh() {
+    build(); compute();
+    $('sN').innerHTML = stu.length + '<span class="unit">人</span>';
+    $('sAvg').innerHTML = Math.round(agg.avg) + '<span class="unit">%</span>';
+    $('sPass').innerHTML = Math.round(agg.pass) + '<span class="unit">%</span>';
+    $('sLow').innerHTML = agg.low + '<span class="unit">人</span>';
+    $('advice').innerHTML = adviceText();
+    drawQs($('c1')); drawHeat($('c2')); drawRadar($('c3'));
+    drawTier($('c4')); drawWrong($('c5')); renderWeak();
+  }
+  function $(id) { return document.getElementById(id); }
+
+  // ================= 悬浮提示（各图统一命中） =================
+  var tip = $('tip');
+  function angleNorm(a) { return Math.atan2(Math.sin(a), Math.cos(a)); }
+  function showTip(e, item) {
+    if (!item) { tip.style.display = 'none'; return; }
+    tip.innerHTML = item.tip;
+    tip.style.display = 'block';
+    var tx = e.clientX + 14, ty = e.clientY + 14;
+    if (tx + tip.offsetWidth > window.innerWidth - 10) tx = e.clientX - tip.offsetWidth - 14;
+    if (ty + tip.offsetHeight > window.innerHeight - 10) ty = e.clientY - tip.offsetHeight - 14;
+    tip.style.left = tx + 'px'; tip.style.top = ty + 'px';
+  }
+  ['c1', 'c2', 'c5'].forEach(function (cvId) {
+    var cv = $(cvId);
+    cv.addEventListener('pointermove', function (e) {
+      var rect = cv.getBoundingClientRect();
+      var x = e.clientX - rect.left, y = e.clientY - rect.top;
+      var item = HITS[cvId].filter(function (it) {
+        return x >= it.x && x <= it.x + it.w && y >= it.y && y <= it.y + it.h;
+      })[0];
+      showTip(e, item);
+    });
+    cv.addEventListener('pointerleave', function () { tip.style.display = 'none'; });
+  });
+  // 雷达：按角度找最近轴
+  (function () {
+    var cv = $('c3');
+    cv.addEventListener('pointermove', function (e) {
+      var rect = cv.getBoundingClientRect();
+      var x = e.clientX - rect.left, y = e.clientY - rect.top;
+      var cx = rect.width / 2, cy = rect.height / 2 + 2;
+      var ang = Math.atan2(y - cy, x - cx);
+      var best = null, bd = Math.PI * 2;
+      HITS.c3.forEach(function (h) {
+        var d = Math.abs(angleNorm(ang - h.ang));
+        if (d < bd) { bd = d; best = h; }
+      });
+      showTip(e, bd < Math.PI / Math.max(agg.kp.length, 1) ? best : null);
+    });
+    cv.addEventListener('pointerleave', function () { tip.style.display = 'none'; });
+  })();
+  // 环形：按角度 + 内外半径判断扇区（兼容跨 0° 边界）
+  (function () {
+    var cv = $('c4');
+    function norm(v) { v = v % (Math.PI * 2); return v < 0 ? v + Math.PI * 2 : v; }
+    function inSeg(ang, s, e) {
+      var a = norm(ang), a0 = norm(s), a1 = norm(e);
+      if (a0 <= a1) return a >= a0 - 1e-6 && a <= a1 + 1e-6;
+      return a >= a0 - 1e-6 || a <= a1 + 1e-6;
+    }
+    cv.addEventListener('pointermove', function (e) {
+      var rect = cv.getBoundingClientRect();
+      var x = e.clientX - rect.left, y = e.clientY - rect.top;
+      var seg = HITS.c4[0];
+      var item = null;
+      if (seg) {
+        var dx = x - seg.cx, dy = y - seg.cy;
+        var dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist <= seg.R && dist >= seg.r) {
+          var ang = Math.atan2(dy, dx);
+          item = HITS.c4.filter(function (s) { return inSeg(ang, s.start, s.end); })[0];
+        }
+      }
+      showTip(e, item);
+    });
+    cv.addEventListener('pointerleave', function () { tip.style.display = 'none'; });
+  })();
+
+  // ================= 交互 =================
+  var timer = null;
+  function later(ms) { clearTimeout(timer); timer = setTimeout(refresh, ms || 350); }
+  cfgTa.addEventListener('input', function () { later(); });
+  ta.addEventListener('input', function () { later(); });
+
+  $('btnSample').addEventListener('click', function () { cfgTa.value = CFG_SAMPLE; ta.value = TABLE_SAMPLE; refresh(); });
+
+  $('btnToggle').addEventListener('click', function () {
+    var m = $('main');
+    m.classList.toggle('full');
+    this.textContent = m.classList.contains('full') ? '展开数据区' : '收起数据区';
+    setTimeout(refresh, 60);
+  });
+
+  var modal = $('importModal'), importText = $('importText'), fileChip = $('fileChip'), fileInput = $('fileInput');
+  $('btnImportText').addEventListener('click', function () { importText.value = ''; fileChip.textContent = ''; modal.classList.add('on'); });
+  $('btnImportFile').addEventListener('click', function () { fileInput.click(); });
+  fileInput.addEventListener('change', function () {
+    var f = fileInput.files[0]; if (!f) return;
+    var reader = new FileReader();
+    reader.onload = function (e) {
+      ta.value = String(e.target.result || '').trim();
+      fileChip.textContent = '已读取：' + f.name + '，点"导入"写入。';
+      importText.value = ta.value;
+      modal.classList.add('on');
+    };
+    reader.readAsText(f, 'utf-8');
+  });
+  $('impCancel').addEventListener('click', function () { modal.classList.remove('on'); });
+  $('impOk').addEventListener('click', function () {
+    var v = importText.value.trim();
+    if (v) ta.value = v;
+    modal.classList.remove('on'); refresh();
+  });
+
+  $('btnExport').addEventListener('click', function () {
+    build();
+    if (!stu.length) { alert('还没有数据可导出。'); return; }
+    var head = ['姓名'].concat(qs.map(function (q) { return q.code; })).concat(['得分率']);
+    var rows = [head.join(',')];
+    stu.forEach(function (s) {
+      var cells = [s.name].concat(s.scores.map(function (v) { return isFinite(v) ? v : ''; }));
+      cells.push(Math.round(s.rate * 100) + '%');
+      rows.push(cells.join(','));
+    });
+    var blob = new Blob(['\ufeff' + rows.join('\n')], { type: 'text/csv;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = '课前学情数据_' + new Date().toISOString().slice(0, 10) + '.csv';
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1200);
+  });
+
+  $('btnSave').addEventListener('click', function () {
+    var S = 3, LW = 620, P = 34;
+    var blocks = [
+      { fn: drawQs, h: 300, title: '每题得分率' },
+      { fn: drawHeat, h: 470, title: '学生 × 题 掌握热力图' },
+      { fn: drawRadar, h: 360, title: '知识点掌握雷达' },
+      { fn: drawTier, h: 300, title: '学生分层占比' },
+      { fn: drawWrong, h: 300, title: '高频错题榜' }
+    ];
+    var headH = 104, advH = 108;
+    var totalH = headH + blocks.reduce(function (a, b) { return a + 34 + b.h + 24; }, 0) + advH + 24;
+    var out = document.createElement('canvas');
+    out.width = (LW + P * 2) * S; out.height = totalH * S;
+    var c = out.getContext('2d');
+    c.fillStyle = '#ffffff'; c.fillRect(0, 0, out.width, out.height);
+    c.fillStyle = '#2b3440';
+    c.font = '800 ' + (34 * S) + 'px "PingFang SC",sans-serif';
+    c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+    c.fillText('课前学情分析看板', P * S, (P + 32) * S);
+    c.fillStyle = '#6b7785';
+    c.font = '600 ' + (14 * S) + 'px "PingFang SC",sans-serif';
+    c.fillText('参测 ' + stu.length + ' 人　平均得分率 ' + $('sAvg').textContent +
+      '　达标 ' + $('sPass').textContent + '　待补 ' + $('sLow').textContent, P * S, (P + 62) * S);
+    var y = headH + P;
+    var off = document.createElement('canvas');
+    blocks.forEach(function (b) {
+      c.fillStyle = '#3d4a57';
+      c.font = '800 ' + (15 * S) + 'px "PingFang SC",sans-serif';
+      c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+      c.fillText(b.title, P * S, (y + 15) * S);
+      y += 32;
+      b.fn(off, LW, b.h, S);
+      c.drawImage(off, P * S, y * S, LW * S, b.h * S);
+      y += b.h + 22;
+    });
+    c.fillStyle = '#35698c';
+    c.font = '800 ' + (15 * S) + 'px "PingFang SC",sans-serif';
+    c.fillText('教学起点建议', P * S, (y + 16) * S);
+    y += 32;
+    var txt = $('advice').textContent;
+    c.fillStyle = '#3d4a57';
+    c.font = '600 ' + (13 * S) + 'px "PingFang SC",sans-serif';
+    var line = '', ly = y;
+    for (var i = 0; i < txt.length; i++) {
+      var test = line + txt[i];
+      if (c.measureText(test).width > LW * S - 20 || i === txt.length - 1) {
+        c.fillText(test, P * S, (ly + 14) * S); line = ''; ly += 22;
+      } else line = test;
+    }
+    var a = document.createElement('a');
+    a.download = '课前学情分析.png';
+    a.href = out.toDataURL('image/png');
+    a.click();
+  });
+
+  window.addEventListener('resize', function () { later(220); });
+  refresh();
+  setTimeout(refresh, 120);
+})();
+</script>
+</body>
+</html>
